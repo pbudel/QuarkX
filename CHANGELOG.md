@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+
+- Support for mbedTLS 3.x, as shipped by Arduino-ESP32 3.x and ESP-IDF 5.
+  The library keeps building against mbedTLS 2.28 (Arduino-ESP32 2.x).
+
+### Fixed
+
+- mbedTLS 3: the private key is parsed with the server's DRBG, which
+  `mbedtls_pk_parse_key()` now requires (it was a build error).
+- `DualHttpHttps` example: builds with mbedTLS 3, which has no test
+  certificate; HTTPS then starts only with `/cert.der` and `/key.der` in
+  LittleFS.
+
 ## 1.2.0
 
 ### Added

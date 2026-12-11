@@ -4,7 +4,11 @@
 
 #include <QuarkX.h>
 #include <cstring>
+#include <mbedtls/version.h>
+// mbedTLS 2.x (Arduino-ESP32 2.x) ships test credentials; mbedTLS 3 does not.
+#if MBEDTLS_VERSION_NUMBER < 0x03000000
 #include <mbedtls/certs.h>
+#endif
 
 #ifndef QUARKX_WIFI_SSID
 #define QUARKX_WIFI_SSID "YOUR_WIFI_SSID"
@@ -68,12 +72,15 @@ void setup() {
     }
   }
 
+  bool httpsReady = false;
   if (loadFile("/cert.der", cert_bin) && loadFile("/key.der", key_bin)) {
     const quarkx::TlsCreds creds{cert_bin.data(), cert_bin.size(), false,
                                  key_bin.data(), key_bin.size(), false};
     httpsServer.setTlsCredentials(creds);
+    httpsReady = true;
     Serial.println(F("Loaded TLS credentials from LittleFS"));
   } else {
+#if MBEDTLS_VERSION_NUMBER < 0x03000000
     Serial.println(F("Falling back to built-in test credentials"));
     const quarkx::TlsCreds default_creds{
         reinterpret_cast<const uint8_t*>(mbedtls_test_srv_crt),
@@ -81,20 +88,30 @@ void setup() {
         reinterpret_cast<const uint8_t*>(mbedtls_test_srv_key),
         std::strlen(mbedtls_test_srv_key) + 1, true};
     httpsServer.setTlsCredentials(default_creds);
+    httpsReady = true;
+#else
+    Serial.println(F("No /cert.der and /key.der in LittleFS: HTTPS not started"));
+#endif
   }
 
   registerRoutes(httpServer);
-  registerRoutes(httpsServer);
+  if (httpsReady) {
+    registerRoutes(httpsServer);
+  }
 
   httpServer.begin();
-  httpsServer.begin();
+  if (httpsReady) {
+    httpsServer.begin();
+  }
 
   Serial.println(F("HTTP ready on port 80"));
-  Serial.println(F("HTTPS ready on port 443"));
+  if (httpsReady) {
+    Serial.println(F("HTTPS ready on port 443"));
+  }
 }
 
 void loop() {
   httpServer.poll();
-  httpsServer.poll();
+  httpsServer.poll();  // no-op until begin()
   delay(1);
 }

@@ -94,7 +94,9 @@ build_flags =
 
 The HTTPS server accepts TLS 1.2 or later and only forward-secret AES-GCM cipher suites (ECDHE-ECDSA and ECDHE-RSA; TLS 1.3 AES-GCM suites when mbedTLS is built with TLS 1.3). Suites that do not match the certificate's key type are not offered, so an ECDSA certificate negotiates only ECDHE-ECDSA suites.
 
-You may load credentials from LittleFS, SPIFFS, PROGMEM, or embed them in code. When TLS is enabled, provide credentials before calling `Server::begin()`; without them `begin()` fails. The `DualHttpHttps` example shows how to fall back to the mbedTLS test certificate for development.
+QuarkX builds against both mbedTLS 2.28 (Arduino-ESP32 2.x) and mbedTLS 3.x (Arduino-ESP32 3.x, ESP-IDF 5). With mbedTLS 3, TLS 1.0 and 1.1 do not exist at all; with mbedTLS 2.28 the server sets TLS 1.2 as its minimum. If your mbedTLS 3 build enables TLS 1.3, call `psa_crypto_init()` once before `Server::begin()`: QuarkX does not initialise PSA Crypto itself.
+
+You may load credentials from LittleFS, SPIFFS, PROGMEM, or embed them in code. When TLS is enabled, provide credentials before calling `Server::begin()`; without them `begin()` fails. The `DualHttpHttps` example shows how to fall back to the mbedTLS test certificate for development; that certificate exists only in mbedTLS 2.x (Arduino-ESP32 2.x), so with mbedTLS 3 the example starts HTTPS only when `/cert.der` and `/key.der` are in LittleFS.
 
 ## Rejecting Handshakes by SNI
 
@@ -158,7 +160,7 @@ Logging uses the `QX_LOG*` macros underneath and is routed to `Serial`. Set `QUA
 ## Examples
 
 - **`examples/MinimalHttp`** – smallest plain HTTP server.
-- **`examples/DualHttpHttps`** – HTTP and HTTPS side by side, with TLS credentials from LittleFS or the mbedTLS test certificate.
+- **`examples/DualHttpHttps`** – HTTP and HTTPS side by side, with TLS credentials from LittleFS or (mbedTLS 2.x only) the mbedTLS test certificate.
 - **`examples/PostJson`** – demonstrates reading JSON payloads, echoing responses, and using custom TLS credentials stored in LittleFS.
 - More examples can be added by placing sketches under `examples/<ExampleName>`; PlatformIO/Arduino IDE will detect them automatically thanks to `library.json`.
 
