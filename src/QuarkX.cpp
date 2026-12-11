@@ -715,8 +715,16 @@ namespace quarkx
       return false;
     }
 
+    // mbedTLS 3 needs an RNG to blind the private-key checks done while
+    // parsing; the DRBG seeded above serves the purpose.
+#if MBEDTLS_VERSION_NUMBER >= 0x03000000
+    int key_ret = mbedtls_pk_parse_key(&_tlsCtx->key, key_data, key_len,
+                                       nullptr, 0, mbedtls_ctr_drbg_random,
+                                       &_tlsCtx->ctr_drbg);
+#else
     int key_ret =
         mbedtls_pk_parse_key(&_tlsCtx->key, key_data, key_len, nullptr, 0);
+#endif
     if (key_ret != 0)
     {
       log_mbedtls_error("mbedtls_pk_parse_key", key_ret);
